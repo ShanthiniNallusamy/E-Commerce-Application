@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart | NexStore</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+    <header>
+        <a href="/" class="logo">NexStore<span style="color:white">.</span></a>
+        <nav id="nav-links">
+            <a href="/">Products</a>
+            <a href="/cart.html" id="cart-nav">Cart (0)</a>
+            <a href="/login.html" id="login-nav">Login</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 class="title">Review Your Cart</h1>
+        <div class="cart-container">
+            <div id="cart-items">
+                <div class="empty-cart">Checking cart...</div>
+            </div>
+
+            <div class="cart-summary" id="cart-summary" style="display: none;">
+                <div>
+                    <span style="color: var(--text-secondary); font-size: 1.1rem;">Total Amount:</span>
+                    <div class="cart-total" id="total-amount">$0.00</div>
+                </div>
+                <button onclick="placeOrder()" style="width: auto; padding: 1rem 3rem;">Complete Purchase</button>
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" class="toast"></div>
+    <script src="/script.js"></script>
+    <script>
+        let cartData = [];
+        let totalValue = 0;
+
+        function renderCart() {
+            cartData = JSON.parse(localStorage.getItem("cart")) || [];
+            const cartItemsEl = document.getElementById("cart-items");
+            const cartSummaryEl = document.getElementById("cart-summary");
+            const totalAmountEl = document.getElementById("total-amount");
+
+            if (cartData.length === 0) {
+                cartItemsEl.innerHTML = '<div class="empty-cart">Your cart is currently empty.</div>';
+                cartSummaryEl.style.display = 'none';
+                return;
+            }
+
+            let html = '';
+            totalValue = 0;
+
+            cartData.forEach((item, index) => {
+                const itemTotal = item.price * item.quantity;
+                totalValue += itemTotal;
+                html += `
+                <div class="cart-item">
+                    <div class="cart-item-info">
+                        <h4>${item.name}</h4>
+                        <p>$${item.price} x ${item.quantity}</p>
+                    </div>
+                    <div>
+                        <span style="font-weight: 600; margin-right: 1.5rem;">$${itemTotal.toFixed(2)}</span>
+                        <button onclick="removeItem(${index})" style="width: auto; padding: 0.4rem 0.8rem; background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239,68,68,0.3)">Remove</button>
+                    </div>
+                </div>
+                `;
+            });
+
+            cartItemsEl.innerHTML = html;
+            totalAmountEl.textContent = `$${totalValue.toFixed(2)}`;
+            cartSummaryEl.style.display = 'flex';
+        }
+
+        window.removeItem = function (index) {
+            cartData.splice(index, 1);
+            localStorage.setItem("cart", JSON.stringify(cartData));
+            renderCart();
+            updateCartCount(); // from script.js
+        }
+
+        async function placeOrder() {
+            const user = JSON.parse(localStorage.getItem('currentUser'));
+            if (!user) {
+                showToast("Please login first to place an order");
+                setTimeout(() => window.location.href = '/login.html', 1500);
+                return;
+            }
+
+            if (cartData.length === 0) {
+                showToast("Cart is empty");
+                return;
+            }
+
+            try {
+                // Formatting data according to the database model
+                const productIds = cartData.map(c => c.id);
+
+                const res = await fetch("/api/orders/create", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        userId: user._id || user.id || "guest",
+                        products: productIds,
+                        total: totalValue
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.message === "Order placed") {
+                    localStorage.removeItem("cart");
+                    showToast("Order Placed Successfully!");
+                    renderCart();
+                    updateCartCount();
+                } else {
+                    showToast("Could not place order. Please try again.");
+                }
+            } catch (err) {
+                showToast("Connection error, please try again.");
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', renderCart);
+    </script>
+</body>
+
+</html>

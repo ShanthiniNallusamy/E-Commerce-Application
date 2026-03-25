@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexStore | Premium E-Commerce</title>
+    <!-- Import Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <a href="/" class="logo">NexStore<span style="color:white">.</span></a>
+        <nav id="nav-links">
+            <a href="/">Products</a>
+            <a href="/cart.html" id="cart-nav">Cart (0)</a>
+            <a href="/login.html" id="login-nav">Login</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <h1 class="title">Discover Latest Products</h1>
+        <div id="products" class="products-grid">
+            <div style="grid-column: 1/-1; text-align: center; color: var(--text-secondary); padding: 4rem 0;">
+                Loading exotic products...
+            </div>
+        </div>
+    </main>
+
+    <div id="toast" class="toast"></div>
+    <script src="/script.js"></script>
+    <script>
+        // Only load products on the main index
+        document.addEventListener('DOMContentLoaded', () => {
+            if(window.location.pathname === '/' || window.location.pathname === '/index.html') {
+                loadProducts();
+            }
+        });
+    </script>
+</body>
+</html>
